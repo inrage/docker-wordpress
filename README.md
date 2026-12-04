@@ -18,6 +18,7 @@ Key features:
 Supported tags:
 
 - latest:
+  - `8.5` ([Dockerfile](latest/php8.5/apache/Dockerfile)), `8.5-redis` ([Dockerfile](latest/php8.5/apache-redis/Dockerfile))
   - `8.4` ([Dockerfile](latest/php8.4/apache/Dockerfile)), `8.4-redis` ([Dockerfile](latest/php8.4/apache-redis/Dockerfile))
   - `8.3` ([Dockerfile](latest/php8.3/apache/Dockerfile)), `8.3-redis` ([Dockerfile](latest/php8.3/apache-redis/Dockerfile))
   - `8.2` ([Dockerfile](latest/php8.2/apache/Dockerfile)), `8.2-redis` ([Dockerfile](latest/php8.2/apache-redis/Dockerfile))

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+WP_PRESET=${WP_PRESET:-vitrine}
+
+echo "🔧 [Init] Loading configuration preset: [$WP_PRESET]"
+
+case "$WP_PRESET" in
+"high-traffic")
+  export SKIP_CACHE_FLUSH=${SKIP_CACHE_FLUSH:-true}
+  export PHP_MEMORY_LIMIT=${PHP_MEMORY_LIMIT:-512M}
+  export PHP_OPCACHE_VALIDATE_TIMESTAMPS=${PHP_OPCACHE_VALIDATE_TIMESTAMPS:-0}
+  export PHP_OPCACHE_MAX_ACCELERATED_FILES=${PHP_OPCACHE_MAX_ACCELERATED_FILES:-60000}
+  export PHP_OPCACHE_MEMORY_CONSUMPTION=${PHP_OPCACHE_MEMORY_CONSUMPTION:-512}
+  ;;
+"woocommerce")
+  export SKIP_CACHE_FLUSH=${SKIP_CACHE_FLUSH:-true}
+  export PHP_MEMORY_LIMIT=${PHP_MEMORY_LIMIT:-512M}
+  export PHP_OPCACHE_VALIDATE_TIMESTAMPS=${PHP_OPCACHE_VALIDATE_TIMESTAMPS:-1}
+  ;;
+"vitrine-heavy")
+  export SKIP_CACHE_FLUSH=${SKIP_CACHE_FLUSH:-true}
+  export PHP_MEMORY_LIMIT=${PHP_MEMORY_LIMIT:-256M}
+  ;;
+*)
+  export SKIP_CACHE_FLUSH=${SKIP_CACHE_FLUSH:-true}
+  export PHP_MEMORY_LIMIT=${PHP_MEMORY_LIMIT:-256M}
+  export PHP_OPCACHE_VALIDATE_TIMESTAMPS=${PHP_OPCACHE_VALIDATE_TIMESTAMPS:-1}
+  ;;
+esac
+
+process_templates
+
+echo "✅ [Init] Configuration applied for preset '$WP_PRESET'."
+echo "   - Skip Flush: $SKIP_CACHE_FLUSH"
