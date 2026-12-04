@@ -5,11 +5,13 @@ if (class_exists('Roots\WPConfig\Config', false)) {
 }
 
 if (defined('WP_CLI') && WP_CLI && ! WP_CLI::get_config('url') && ! WP_CLI::get_config('blog')) {
-    $wp_cli_home_url = get_option('home');
+    add_action('plugins_loaded', function () {
+        $wp_cli_home_url = get_option('home');
 
-    if ($wp_cli_home_url) {
-        WP_CLI::set_url($wp_cli_home_url);
-    }
+        if ($wp_cli_home_url) {
+            WP_CLI::set_url($wp_cli_home_url);
+        }
+    }, PHP_INT_MIN);
 }
 
 if (defined('WP_CLI') && WP_CLI) {
