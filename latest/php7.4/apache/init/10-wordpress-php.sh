@@ -27,12 +27,7 @@ wordpress_ready() {
   fi
 
   error_file="$(mktemp)"
-  while ! CONTENT_DIR="$(wp eval 'echo WP_CONTENT_DIR;' 2>"${error_file}")"; do
-    if grep -Fq 'Could not generate WP Rocket ' "${error_file}"; then
-      cat "${error_file}" >&2
-      rm -f "${error_file}"
-      exit 1
-    fi
+  while ! CONTENT_DIR="$(wp eval 'echo WP_CONTENT_DIR;' --skip-plugins --skip-themes 2>"${error_file}")"; do
     error="$(grep -m 1 . "${error_file}" || true)"
     if grep -q "is not installed" "${error_file}" || ((SECONDS >= deadline)); then
       echo "WordPress is not ready (${error})... skipping WordPress setup." >&2
