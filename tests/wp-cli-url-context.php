@@ -66,8 +66,15 @@ function get_option($key)
     return $case['home'];
 }
 
-function add_action($name, $callback)
+$plugins_loaded = [];
+
+function add_action($name, $callback, $priority = 10)
 {
+    global $plugins_loaded;
+
+    if ('plugins_loaded' === $name) {
+        $plugins_loaded[] = [$callback, $priority];
+    }
 }
 
 function add_filter($name, $callback, $priority)
@@ -75,6 +82,17 @@ function add_filter($name, $callback, $priority)
 }
 
 require $argv[2] ?? dirname(__DIR__) . '/templates/production.php.tmpl';
+
+if (WP_CLI::$urls !== [] || $home_reads !== 0) {
+    throw new RuntimeException('URL context set before plugins are loaded for ' . $scenario);
+}
+
+foreach ($plugins_loaded as [$callback, $priority]) {
+    if (PHP_INT_MIN !== $priority) {
+        throw new RuntimeException('URL context must be set before other plugins_loaded callbacks');
+    }
+    $callback();
+}
 
 if (WP_CLI::$urls !== $case['expected'] || $home_reads !== (int) $case['read_home']) {
     throw new RuntimeException('Unexpected URL context for ' . $scenario);
