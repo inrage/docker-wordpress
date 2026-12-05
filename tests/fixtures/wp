@@ -19,6 +19,9 @@ case "$*" in
     printf '/var/www/html/wp-content\n'
     ;;
   "eval echo WP_CONTENT_DIR; --skip-plugins --skip-themes")
+    if [ "${TEST_CONTENT_DIR_NOISE:-false}" = true ]; then
+      printf '<!DOCTYPE html>\n'
+    fi
     if [ "${TEST_WP_UNINSTALLED:-false}" = true ]; then
       printf 'Error: WordPress is not installed.\n' >&2
       exit 1

@@ -38,27 +38,28 @@ wordpress_ready() {
     sleep 5
   done
   rm -f "${error_file}"
+
+  if [[ ! -d "${CONTENT_DIR}" ]]; then
+    echo "WordPress is not ready (WP_CONTENT_DIR is not a directory)... skipping WordPress setup." >&2
+    return 1
+  fi
 }
 
 wordpress_boot() {
-  local error_file
+  local error
   local status=0
 
-  error_file="$(mktemp)"
-  wp eval '' 2>"${error_file}" || status=$?
+  error="$(wp eval '' 2>&1)" || status=$?
   if ((status == 0)); then
-    rm -f "${error_file}"
     return 0
   fi
 
-  if grep -Fq 'Could not generate WP Rocket ' "${error_file}"; then
-    cat "${error_file}" >&2
-    rm -f "${error_file}"
+  if [[ "${error}" == *'Could not generate WP Rocket '* ]]; then
+    printf '%s\n' "${error}" >&2
     exit "${status}"
   fi
 
-  echo "WordPress is not ready ($(grep -m 1 . "${error_file}" || true))... skipping WordPress setup." >&2
-  rm -f "${error_file}"
+  echo "WordPress is not ready ($(grep -m 1 . <<<"${error}" || true))... skipping WordPress setup." >&2
   return 1
 }
 
