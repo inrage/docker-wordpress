@@ -218,6 +218,13 @@ grep -Fq 'WordPress is not ready (Error: There has been a critical error on this
 if grep -qx 'redis' "$test_dir/boot-failure.log"; then exit 1; fi
 printf 'PASS plugin failure skips WordPress setup without stopping the server\n'
 
+docker run --rm --network none --platform linux/amd64 -e TEST_CONTENT_DIR_NOISE=true "$test_image" \
+  > "$test_dir/content-dir-noise.log" 2>&1
+grep -qx 'SERVER_STARTED' "$test_dir/content-dir-noise.log"
+grep -Fq 'WordPress is not ready (WP_CONTENT_DIR is not a directory)' "$test_dir/content-dir-noise.log"
+if grep -qx 'eval ' "$test_dir/content-dir-noise.log"; then exit 1; fi
+printf 'PASS unexpected output while reading the content directory skips WordPress setup\n'
+
 for scenario in ready uninstalled bootstrap-failure; do
   status=0
   docker run --rm --network none --platform linux/amd64 --entrypoint bash "$test_image" -ec '
