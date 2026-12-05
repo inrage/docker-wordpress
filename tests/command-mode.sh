@@ -211,6 +211,13 @@ docker run --rm --network none --platform linux/amd64 -e TEST_WP_UNINSTALLED=tru
 grep -qx 'INSTALL_ALLOWED' "$test_dir/uninstalled.log"
 printf 'PASS uninstalled WordPress permits commands\n'
 
+docker run --rm --network none --platform linux/amd64 -e TEST_WP_BOOT_FAIL=true "$test_image" \
+  > "$test_dir/boot-failure.log" 2>&1
+grep -qx 'SERVER_STARTED' "$test_dir/boot-failure.log"
+grep -Fq 'WordPress is not ready (Error: There has been a critical error on this website.)' "$test_dir/boot-failure.log"
+! grep -qx 'redis' "$test_dir/boot-failure.log"
+printf 'PASS plugin failure skips WordPress setup without stopping the server\n'
+
 for scenario in ready uninstalled bootstrap-failure; do
   status=0
   docker run --rm --network none --platform linux/amd64 --entrypoint bash "$test_image" -ec '

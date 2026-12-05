@@ -26,6 +26,10 @@ case "$*" in
     printf '/var/www/html/wp-content\n'
     ;;
   "eval ")
+    if [ "${TEST_WP_BOOT_FAIL:-false}" = true ]; then
+      printf 'Error: There has been a critical error on this website.\n' >&2
+      exit 255
+    fi
     if [ "${TEST_ROCKET_CONFIG_FAIL:-false}" = bootstrap ]; then
       printf 'Error: %s\n' "${TEST_ROCKET_MESSAGE:-Could not generate WP Rocket configuration.}" >&2
       exit 1
