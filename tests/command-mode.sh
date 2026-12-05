@@ -17,9 +17,9 @@ docker build --quiet --platform linux/amd64 --build-arg "BASE_IMAGE=${BASE_IMAGE
 
 docker run --rm --network none --platform linux/amd64 -e TEST_PRESERVE_CACHE=true -e TEST_EXPECT_DROPIN=original-drop-in "$test_image" > "$test_dir/server.log"
 grep -qx 'SERVER_STARTED' "$test_dir/server.log"
-! grep -q '^redis enable' "$test_dir/server.log"
+if grep -q '^redis enable' "$test_dir/server.log"; then exit 1; fi
 grep -qx 'acorn optimize' "$test_dir/server.log"
-! grep -qx 'cache flush' "$test_dir/server.log"
+if grep -qx 'cache flush' "$test_dir/server.log"; then exit 1; fi
 printf 'PASS default server initialization\n'
 
 for variant in apache frankenphp; do
@@ -77,7 +77,7 @@ for scenario in preset-high normal explicit-false-high; do
       test ! -e /tmp/cache-sentinel
       test -e /tmp/transient-sentinel
       test "$(grep -c "^cache flush$" /tmp/wp-calls)" -eq 1
-      ! grep -q "^redis enable" /tmp/wp-calls
+      if grep -q "^redis enable" /tmp/wp-calls; then exit 1; fi
     fi
     echo PRESET_VERIFIED
   ' test "$scenario" > "$test_dir/frankenphp-preset-$scenario.log" 2>&1
@@ -87,14 +87,14 @@ done
 
 docker run --rm --network none --platform linux/amd64 -e SKIP_CACHE_FLUSH=false "$test_image" > "$test_dir/explicit-invalidation.log"
 test "$(grep -c '^cache flush$' "$test_dir/explicit-invalidation.log")" -eq 1
-! grep -q '^redis enable' "$test_dir/explicit-invalidation.log"
+if grep -q '^redis enable' "$test_dir/explicit-invalidation.log"; then exit 1; fi
 printf 'PASS explicit Apache startup invalidation runs once\n'
 
 status=0
 docker run --rm --network none --platform linux/amd64 -e SKIP_CACHE_FLUSH=false \
   -e TEST_CACHE_FLUSH_FAIL=true "$test_image" > "$test_dir/flush-failure.log" 2>&1 || status=$?
 test "$status" -eq 1
-! grep -q SERVER_STARTED "$test_dir/flush-failure.log"
+if grep -q SERVER_STARTED "$test_dir/flush-failure.log"; then exit 1; fi
 grep -q 'Failed to flush cache' "$test_dir/flush-failure.log"
 printf 'PASS failed requested invalidation stops web startup\n'
 
@@ -104,7 +104,7 @@ docker run --rm --network none --platform linux/amd64 --entrypoint /tests/franke
   test "$WORDPRESS_COMMAND_MODE" = true
   test "$$" -eq 1
   test "$1" = "argument with spaces"
-  ! grep -Eq "^(acorn|cache flush|redis enable)" /tmp/wp-calls
+  if grep -Eq "^(acorn|cache flush|redis enable)" /tmp/wp-calls; then exit 1; fi
   wp cache flush
   test "$(grep -c "^cache flush$" /tmp/wp-calls)" -eq 1
   test -e /tmp/transient-sentinel
@@ -154,13 +154,13 @@ docker run --rm --network none --platform linux/amd64 "$test_image" sh -ec '
   test "$(cat /var/www/html/wp-content/object-cache.php)" = original-drop-in
   test "$(cat /tmp/cache-sentinel)" = original-cache
   test "$(cat /tmp/transient-sentinel)" = original-transient
-  ! grep -Eq "^(redis enable|acorn|cache flush)" /tmp/wp-calls
+  if grep -Eq "^(redis enable|acorn|cache flush)" /tmp/wp-calls; then exit 1; fi
   test -s /var/www/html/wp-config.php
   test -s /etc/msmtprc
   printf "COMMAND_COMPLETED\n"
 ' command-test 'argument with spaces' '*' > "$test_dir/command.log"
 grep -qx 'COMMAND_COMPLETED' "$test_dir/command.log"
-! grep -q 'SERVER_STARTED' "$test_dir/command.log"
+if grep -q 'SERVER_STARTED' "$test_dir/command.log"; then exit 1; fi
 printf 'PASS command arguments, initialization and cache preservation\n'
 
 status=0
@@ -172,21 +172,21 @@ status=0
 docker run --rm --network none --platform linux/amd64 -e TEST_INIT_FAIL=true "$test_image" sh -c 'echo MUST_NOT_RUN' \
   > "$test_dir/failure.log" 2>&1 || status=$?
 test "$status" -eq 23
-! grep -q 'MUST_NOT_RUN' "$test_dir/failure.log"
+if grep -q 'MUST_NOT_RUN' "$test_dir/failure.log"; then exit 1; fi
 printf 'PASS initialization failure stops the command\n'
 
 status=0
 docker run --rm --network none --platform linux/amd64 -e TEST_ROCKET_CONFIG_FAIL=true "$test_image" sh -c 'echo MUST_NOT_RUN' \
   > "$test_dir/rocket-failure.log" 2>&1 || status=$?
 test "$status" -eq 42
-! grep -q 'MUST_NOT_RUN' "$test_dir/rocket-failure.log"
+if grep -q 'MUST_NOT_RUN' "$test_dir/rocket-failure.log"; then exit 1; fi
 printf 'PASS WP Rocket configuration failure stops the command\n'
 
 status=0
 docker run --rm --network none --platform linux/amd64 -e TEST_ROCKET_CONFIG_FAIL=bootstrap "$test_image" \
   > "$test_dir/rocket-bootstrap-failure.log" 2>&1 || status=$?
 test "$status" -eq 1
-! grep -q 'SERVER_STARTED' "$test_dir/rocket-bootstrap-failure.log"
+if grep -q 'SERVER_STARTED' "$test_dir/rocket-bootstrap-failure.log"; then exit 1; fi
 grep -q 'Could not generate WP Rocket configuration.' "$test_dir/rocket-bootstrap-failure.log"
 printf 'PASS existing MU configuration failure stops server startup\n'
 
@@ -201,7 +201,7 @@ for variant in apache frankenphp; do
     exec /tests/frankenphp-entrypoint.sh frankenphp run
   ' advanced-cache-test "$variant" > "$test_dir/advanced-bootstrap-$variant.log" 2>&1 || status=$?
   test "$status" -eq 1
-  ! grep -q SERVER_STARTED "$test_dir/advanced-bootstrap-$variant.log"
+  if grep -q SERVER_STARTED "$test_dir/advanced-bootstrap-$variant.log"; then exit 1; fi
   grep -Fq 'Could not generate WP Rocket advanced cache.' "$test_dir/advanced-bootstrap-$variant.log"
   printf 'PASS advanced cache failure stops %s bootstrap\n' "$variant"
 done
@@ -229,7 +229,7 @@ for scenario in ready uninstalled bootstrap-failure; do
     esac
     source /tests/frankenphp-init.sh
     if [ "$1" = uninstalled ]; then
-      ! grep -qx "eval " /tmp/wp-calls
+      if grep -qx "eval " /tmp/wp-calls; then exit 1; fi
     else
       grep -qx "eval " /tmp/wp-calls
     fi
@@ -237,7 +237,7 @@ for scenario in ready uninstalled bootstrap-failure; do
   ' test "$scenario" > "$test_dir/frankenphp-$scenario.log" 2>&1 || status=$?
   if [ "$scenario" = bootstrap-failure ]; then
     test "$status" -eq 1
-    ! grep -q 'FRANKENPHP_INIT_COMPLETED' "$test_dir/frankenphp-$scenario.log"
+    if grep -q 'FRANKENPHP_INIT_COMPLETED' "$test_dir/frankenphp-$scenario.log"; then exit 1; fi
   else
     test "$status" -eq 0
     grep -qx 'FRANKENPHP_INIT_COMPLETED' "$test_dir/frankenphp-$scenario.log"
@@ -260,7 +260,7 @@ for failure in bootstrap true; do
     test "$status" -eq 42
   fi
   grep -Fq 'Could not generate WP Rocket configuration.' "$test_dir/frankenphp-wrapper-$failure.log"
-  ! grep -q 'MUST_NOT_RUN' "$test_dir/frankenphp-wrapper-$failure.log"
+  if grep -q 'MUST_NOT_RUN' "$test_dir/frankenphp-wrapper-$failure.log"; then exit 1; fi
   printf 'PASS FrankenPHP initialization failure stops target: %s\n' "$failure"
 done
 

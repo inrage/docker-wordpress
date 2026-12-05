@@ -6,7 +6,7 @@ fi
 if [ "${TEST_PRESERVE_CACHE:-false}" = true ]; then
   test "$(cat /tmp/cache-sentinel)" = original-cache
   test "$(cat /tmp/transient-sentinel)" = original-transient
-  ! grep -Eq '^(redis enable|cache flush)' /tmp/wp-calls
+  if grep -Eq '^(redis enable|cache flush)' /tmp/wp-calls; then exit 1; fi
   if [ "${TEST_EXPECT_DROPIN}" = absent ]; then
     test ! -f /var/www/html/wp-content/object-cache.php
   else
