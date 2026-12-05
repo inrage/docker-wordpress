@@ -40,6 +40,28 @@ wordpress_ready() {
   rm -f "${error_file}"
 }
 
+wordpress_boot() {
+  local error_file
+  local status=0
+
+  error_file="$(mktemp)"
+  wp eval '' 2>"${error_file}" || status=$?
+  if ((status == 0)); then
+    rm -f "${error_file}"
+    return 0
+  fi
+
+  if grep -Fq 'Could not generate WP Rocket ' "${error_file}"; then
+    cat "${error_file}" >&2
+    rm -f "${error_file}"
+    exit "${status}"
+  fi
+
+  echo "WordPress is not ready ($(grep -m 1 . "${error_file}" || true))... skipping WordPress setup." >&2
+  rm -f "${error_file}"
+  return 1
+}
+
 if [[ "${WORDPRESS_NO_CREATE_CONFIG}" != "true" ]]; then
   _gotpl "wp-config.php.tmpl" "/var/www/html/wp-config.php"
 fi
@@ -47,12 +69,13 @@ fi
 if wordpress_ready; then
   mkdir -p "${CONTENT_DIR}/mu-plugins"
   _gotpl "production.php.tmpl" "${CONTENT_DIR}/mu-plugins/production.php"
-  wp eval ''
 
   ## Create upgrade directory
   if [[ ! -d "${CONTENT_DIR}/upgrade" ]]; then
     mkdir -p "${CONTENT_DIR}/upgrade"
   fi
 
-  start_redis
+  if wordpress_boot; then
+    start_redis
+  fi
 fi
