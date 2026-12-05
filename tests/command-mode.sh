@@ -215,7 +215,7 @@ docker run --rm --network none --platform linux/amd64 -e TEST_WP_BOOT_FAIL=true 
   > "$test_dir/boot-failure.log" 2>&1
 grep -qx 'SERVER_STARTED' "$test_dir/boot-failure.log"
 grep -Fq 'WordPress is not ready (Error: There has been a critical error on this website.)' "$test_dir/boot-failure.log"
-! grep -qx 'redis' "$test_dir/boot-failure.log"
+if grep -qx 'redis' "$test_dir/boot-failure.log"; then exit 1; fi
 printf 'PASS plugin failure skips WordPress setup without stopping the server\n'
 
 for scenario in ready uninstalled bootstrap-failure; do
