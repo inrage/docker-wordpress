@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 set -e
 
+reset_cached_options() {
+  if ! wp eval "wp_cache_delete('alloptions', 'options'); wp_cache_delete('notoptions', 'options');" --skip-plugins --skip-themes; then
+    echo "Could not reset cached WordPress options." >&2
+  fi
+}
+
 start_object_cache() {
   if wp cli has-command 'redis enable' >/dev/null 2>&1; then
     wp eval-file /usr/local/bin/wordpress-object-cache.php
+    reset_cached_options
   else
     echo "No redis object cache plugin installed... skipping (default in-memory cache)."
   fi

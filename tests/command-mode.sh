@@ -98,6 +98,12 @@ if grep -q SERVER_STARTED "$test_dir/flush-failure.log"; then exit 1; fi
 grep -q 'Failed to flush cache' "$test_dir/flush-failure.log"
 printf 'PASS failed requested invalidation stops web startup\n'
 
+docker run --rm --network none --platform linux/amd64 -e TEST_REDIS_PLUGIN=pro \
+  -e TEST_OPTIONS_RESET_FAIL=true "$test_image" > "$test_dir/options-reset-failure.log" 2>&1
+grep -qx SERVER_STARTED "$test_dir/options-reset-failure.log"
+grep -q 'Could not reset cached WordPress options.' "$test_dir/options-reset-failure.log"
+printf 'PASS failed cached options reset keeps web startup\n'
+
 
 docker run --rm --network none --platform linux/amd64 --entrypoint /tests/frankenphp-entrypoint.sh \
   -e SKIP_CACHE_FLUSH=false "$test_image" sh -ec '
