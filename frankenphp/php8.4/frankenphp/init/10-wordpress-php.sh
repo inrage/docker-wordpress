@@ -2,7 +2,7 @@
 set -e
 
 reset_cached_options() {
-  if ! wp eval "wp_cache_delete('alloptions', 'options'); wp_cache_delete('notoptions', 'options');" --skip-plugins --skip-themes; then
+  if ! wp eval 'global $wpdb; foreach (array_merge(array("alloptions", "notoptions"), $wpdb->get_col("SELECT option_name FROM {$wpdb->options}")) as $name) { wp_cache_delete($name, "options"); }' --skip-plugins --skip-themes; then
     echo "Could not reset cached WordPress options." >&2
   fi
 }
