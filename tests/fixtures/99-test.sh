@@ -15,7 +15,7 @@ if [ "${TEST_PRESERVE_CACHE:-false}" = true ]; then
 fi
 
 if [ -n "${TEST_REDIS_PLUGIN:-}" ]; then
-  reset="$(grep -n "^eval wp_cache_delete('alloptions'" /tmp/wp-calls | cut -d: -f1 || true)"
+  reset="$(grep -nF 'eval global $wpdb; foreach (array_merge(array("alloptions", "notoptions")' /tmp/wp-calls | cut -d: -f1 || true)"
   if [ "$TEST_REDIS_PLUGIN" = absent ]; then
     test -z "$reset"
   else
