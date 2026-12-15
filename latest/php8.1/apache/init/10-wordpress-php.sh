@@ -2,9 +2,16 @@
 
 set -e
 
+reset_cached_options() {
+  if ! wp eval "wp_cache_delete('alloptions', 'options'); wp_cache_delete('notoptions', 'options');" --skip-plugins --skip-themes; then
+    echo "Could not reset cached WordPress options." >&2
+  fi
+}
+
 start_redis() {
   if wp redis &>/dev/null; then
     wp eval-file /usr/local/bin/wordpress-object-cache.php
+    reset_cached_options
   else
     echo "Redis is not installed... skipping Redis commands."
   fi

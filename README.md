@@ -130,6 +130,8 @@ Use the same database configuration and persistent WordPress content as the web 
 
 Every preset defaults to `SKIP_CACHE_FLUSH=true`: restarting an Apache or FrankenPHP container does not request a Redis flush or delete SQL transients. Official Redis drop-ins are installed or updated without activating the plugin's flushing commands. Identical files are not rewritten, and custom drop-ins are retained. The configuration directory and any outdated official drop-in must be writable when an update is needed.
 
+After the drop-in is in place, startup deletes only the cached `alloptions` and `notoptions` entries. WordPress loads plugins before the drop-in exists in a new container, so plugin upgrades run during startup write their options to the database while Redis keeps the previous values; without this reset, WooCommerce or WP Rocket would rerun their upgrade on every request. Other Redis data, page caches and transients are kept. A failed reset is logged and does not stop startup.
+
 Set `SKIP_CACHE_FLUSH=false` explicitly to request one `wp cache flush` during each web startup. A failed requested flush stops initialization. For a deployment with several replicas, keep the default and run this command once after deployment using the application image and the same database, network and volumes:
 
 ```sh

@@ -14,6 +14,17 @@ if [ "${TEST_PRESERVE_CACHE:-false}" = true ]; then
   fi
 fi
 
+if [ -n "${TEST_REDIS_PLUGIN:-}" ]; then
+  reset="$(grep -n "^eval wp_cache_delete('alloptions'" /tmp/wp-calls | cut -d: -f1 || true)"
+  if [ "$TEST_REDIS_PLUGIN" = absent ]; then
+    test -z "$reset"
+  else
+    dropin="$(grep -n '^eval-file /usr/local/bin/wordpress-object-cache.php$' /tmp/wp-calls | cut -d: -f1)"
+    test "$(printf '%s\n' "$reset" | grep -c .)" -eq 1
+    test "$reset" -gt "$dropin"
+  fi
+fi
+
 if [ -n "${TEST_EXPECT_UPDATES:-}" ]; then
   updates=0
   if [ -f /tmp/dropin-updates ]; then

@@ -54,6 +54,11 @@ case "$*" in
     printf 'replaced-drop-in\n' > /var/www/html/wp-content/object-cache.php
     rm -f /tmp/cache-sentinel /tmp/transient-sentinel
     ;;
+  "eval wp_cache_delete('alloptions', 'options'); wp_cache_delete('notoptions', 'options'); --skip-plugins --skip-themes")
+    if [ "${TEST_OPTIONS_RESET_FAIL:-false}" = true ]; then
+      exit 44
+    fi
+    ;;
   "cache flush")
     if [ "${TEST_CACHE_FLUSH_FAIL:-false}" = true ]; then
       exit 43
